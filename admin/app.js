@@ -5,6 +5,7 @@ import {
   translationStatus,
 } from "./catalog.js";
 import { initCollections, openCollections, refreshCollections } from "./collections.js";
+import { initComponents, openComponents, refreshComponents } from "./components.js";
 import { initEditor, isEditorOpen, logoTile, normalizeCode, openEditor, refreshEditor, saveShortcut } from "./editor.js";
 import { applyStatic, getLang, languageName, nativeLanguageName, setLang, t } from "./locales.js";
 import {
@@ -340,6 +341,7 @@ function defaultCommitMessage(diff) {
   if (diff.removed.length) parts.push(`remove ${diff.removed.join(", ")}`);
   if (diff.languages) parts.push(`languages ${state.catalog.languages.join(", ")}`);
   if (diff.collections) parts.push("collections");
+  if (diff.components) parts.push("components");
   const message = `catalog: ${parts.join("; ")}`;
   return message.length > 72 ? `catalog: ${diff.count} changes` : message;
 }
@@ -376,6 +378,12 @@ function openPublish() {
     const before = JSON.parse(state.baselineCollections).map((c) => c.id);
     const after = state.catalog.collections.map((c) => c.id);
     items.push(appItem("collections_bookmark", "modified", t("publish.collections"),
+      [`${before.join(", ") || "—"} → ${after.join(", ") || "—"}`]));
+  }
+  if (diff.components) {
+    const before = JSON.parse(state.baselineComponents).map((c) => c.id);
+    const after = state.catalog.components.map((c) => c.id);
+    items.push(appItem("extension", "modified", t("publish.components"),
       [`${before.join(", ") || "—"} → ${after.join(", ") || "—"}`]));
   }
   $("change-list").replaceChildren(...items);
@@ -456,6 +464,7 @@ function relocalize() {
   refreshEditor();
   if ($("languages").open) renderLanguages();
   refreshCollections();
+  refreshComponents();
 }
 
 function init() {
@@ -499,6 +508,7 @@ function init() {
   $("menu-export").addEventListener("click", () => { toggleMenu(false); exportCatalog(); });
   $("menu-languages").addEventListener("click", () => { toggleMenu(false); openLanguages(); });
   $("menu-collections").addEventListener("click", () => { toggleMenu(false); openCollections(); });
+  $("menu-components").addEventListener("click", () => { toggleMenu(false); openComponents(); });
   $("menu-disconnect").addEventListener("click", () => { toggleMenu(false); disconnect(); });
   $("publish-form").addEventListener("submit", publish);
   $("lang-add").addEventListener("click", addCatalogLanguage);
@@ -517,6 +527,7 @@ function init() {
     openLanguages,
   });
   initCollections({ onChange: () => render() });
+  initComponents({ onChange: () => render() });
 
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;

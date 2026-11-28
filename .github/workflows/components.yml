@@ -1,0 +1,43 @@
+# Ortak bileşenleri (yt-dlp, FFmpeg, Deno) resmi yayınlardan güncel tutar: yeni seri çıktıysa ya da
+# katalogdaki dosya artık indirilemiyorsa catalog.json'u günceller, doğrular ve gönderir.
+# CLD Hub kataloğu raw.githubusercontent.com'dan okuduğu için Pages yayını gerekmez.
+# (GITHUB_TOKEN ile yapılan push başka iş akışlarını tetiklemez; Pages 6 saatlik zamanlamasıyla yenilenir.)
+name: Bileşenleri güncelle
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: components
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install requests jsonschema
+      - name: Resmi yayınları denetle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/update_components.py catalog.json
+      - name: Kataloğu doğrula
+        run: python tools/validate.py catalog.json
+      - name: Değiştiyse gönder
+        run: |
+          if git diff --quiet catalog.json; then echo "Değişiklik yok"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          git commit -m "Components: update from upstream releases"
+          # Bu arada admin panelinden bir kayıt geldiyse üstüne al (çakışırsa iş durur, kimse ezilmez).
+          git pull --rebase origin main
+          git push origin HEAD:main

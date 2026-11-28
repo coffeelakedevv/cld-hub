@@ -8,6 +8,7 @@ yayını durdurmaz.
 """
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -84,7 +85,123 @@ def rule_errors_and_warnings(catalog: dict, root: Path) -> tuple[list[str], list
             missing = [lang for lang in languages if not title.get(lang)]
             if missing:
                 warnings.append(f"Koleksiyon {cid}: başlık çevirisi eksik: {', '.join(missing)}")
+
+    components = _component_rules(catalog, errors, warnings)
+    _requirement_rules(catalog, components, errors, warnings)
     return errors, warnings
+
+
+# ── Ortak bileşenler ─────────────────────────────────────────
+
+# İçeriği zamanla değişen adresler: özet ertesi gün tutmaz, kuran herkes hata alır.
+MUTABLE_URLS = (
+    (re.compile(r"github\.com/[^/]+/[^/]+/releases/latest/"), "GitHub 'latest' adresi"),
+    (re.compile(r"github\.com/[^/]+/[^/]+/releases/download/latest/"), "'latest' etiketi"),
+    (re.compile(r"huggingface\.co/.+/resolve/(?![0-9a-f]{40}/)[^/]+/"), "Hugging Face dalı (revizyon değil)"),
+    (re.compile(r"raw\.githubusercontent\.com/[^/]+/[^/]+/(main|master)/"), "dal adresi"),
+)
+
+
+def version_key(text: str) -> tuple:
+    """'7.1-20261127' → (7, 1, 20261127); sayı olmayan parçalar sona atılır (kaba ama yeterli)."""
+    return tuple(int(part) for part in re.findall(r"\d+", str(text)))
+
+
+def _component_rules(catalog: dict, errors: list, warnings: list) -> dict:
+    components = {}
+    for index, component in enumerate(catalog.get("components") or []):
+        if not isinstance(component, dict):
+            continue
+        cid = component.get("id") or f"components/{index}"
+        if cid in components:
+            errors.append(f"Bileşen {cid}: bu kimlik birden fazla kez geçiyor.")
+        components[cid] = component
+        seen_versions = set()
+        for version in component.get("versions") or []:
+            if not isinstance(version, dict):
+                continue
+            label = version.get("version")
+            if label in seen_versions:
+                errors.append(f"Bileşen {cid}: {label} sürümü birden fazla kez geçiyor.")
+            seen_versions.add(label)
+            for platform, builds in (version.get("platforms") or {}).items():
+                variants = set()
+                for build in builds if isinstance(builds, list) else []:
+                    if not isinstance(build, dict):
+                        continue
+                    where = f"Bileşen {cid} {label} {platform}"
+                    variant = build.get("variant") or "standard"
+                    if variant in variants:
+                        errors.append(f"{where}: '{variant}' çeşidi birden fazla kez geçiyor.")
+                    variants.add(variant)
+                    _build_rules(where, build, errors, warnings)
+    return components
+
+
+def _build_rules(where: str, build: dict, errors: list, warnings: list):
+    placed = set()
+    for file in build.get("files") or []:
+        if not isinstance(file, dict):
+            continue
+        url = file.get("url") or ""
+        for pattern, what in MUTABLE_URLS:
+            if pattern.search(url):
+                errors.append(f"{where}: içeriği değişebilen adres ({what}): {url}")
+        for key in ("path", "into"):
+            if ".." in str(file.get(key) or "").split("/"):
+                errors.append(f"{where}: {key} içinde '..' olamaz.")
+        if file.get("unpack"):
+            if file.get("path"):
+                warnings.append(f"{where}: arşivde 'path' kullanılmaz ('into' kullanın): {url}")
+        else:
+            if file.get("into") or file.get("strip") or file.get("only"):
+                warnings.append(f"{where}: arşiv olmayan dosyada into/strip/only yok sayılır: {url}")
+            placed.add(file.get("path") or url.rstrip("/").rsplit("/", 1)[-1].split("?", 1)[0])
+    archives = any(isinstance(f, dict) and f.get("unpack") for f in build.get("files") or [])
+    for tool, path in (build.get("tools") or {}).items():
+        if ".." in str(path).split("/"):
+            errors.append(f"{where}: {tool} yolunda '..' olamaz.")
+        elif not archives and path not in placed:
+            errors.append(f"{where}: {tool} programı ({path}) dosyalar arasında yok.")
+
+
+def _requirement_rules(catalog: dict, components: dict, errors: list, warnings: list):
+    for index, app in enumerate(catalog.get("apps") or []):
+        if not isinstance(app, dict):
+            continue
+        app_id = app.get("id") or f"apps/{index}"
+        seen = set()
+        for requirement in app.get("requires") or []:
+            if not isinstance(requirement, dict):
+                continue
+            cid = requirement.get("component")
+            if cid in seen:
+                errors.append(f"{app_id}: {cid} gereksinimi birden fazla kez geçiyor.")
+            seen.add(cid)
+            component = components.get(cid)
+            if not component:
+                errors.append(f"{app_id}: katalogda olmayan bileşen gerekiyor: {cid}")
+                continue
+            versions = [v for v in component.get("versions") or [] if isinstance(v, dict)]
+            labels = [v.get("version") for v in versions]
+            if requirement.get("version") and requirement["version"] not in labels:
+                errors.append(f"{app_id}: {cid} bileşeninde {requirement['version']} sürümü yok.")
+            if requirement.get("min") and not any(version_key(label) >= version_key(requirement["min"])
+                                                  for label in labels):
+                warnings.append(f"{app_id}: {cid} bileşeninde {requirement['min']} ya da daha yeni sürüm yok.")
+            if requirement.get("variant"):
+                found = any((b.get("variant") or "standard") == requirement["variant"]
+                            for v in versions for builds in (v.get("platforms") or {}).values()
+                            for b in builds if isinstance(b, dict))
+                if not found:
+                    errors.append(f"{app_id}: {cid} bileşeninde '{requirement['variant']}' çeşidi yok.")
+            license_ = component.get("license") or {}
+            if license_.get("closed_source") is False:
+                warnings.append(f"{app_id}: {cid} lisansı ({license_.get('name')}) kapalı kaynak bir "
+                                f"uygulamada kullanılamayabilir.")
+            if (license_.get("accept") or license_.get("commercial") is False) and not requirement.get("optional"):
+                warnings.append(f"{app_id}: {cid} ticari olmayan/kabul gerektiren bir lisansla zorunlu; "
+                                f"isteğe bağlı olmalı.")
 
 
 def _media_paths(app: dict):
@@ -116,7 +233,8 @@ def main(path: str) -> int:
     for message in errors:
         print(f"::error title=Katalog::{message}" if in_actions else f"HATA: {message}")
     apps = len(catalog.get("apps") or []) if isinstance(catalog, dict) else 0
-    print(f"{path}: {apps} uygulama, {len(errors)} hata, {len(warnings)} uyarı")
+    components = len(catalog.get("components") or []) if isinstance(catalog, dict) else 0
+    print(f"{path}: {apps} uygulama, {components} bileşen, {len(errors)} hata, {len(warnings)} uyarı")
     return 1 if errors else 0
 
 

@@ -40,6 +40,8 @@ jobs:
       # Admin panelinin katalog modeli ve yayın kodu bozuksa panel yayınlanmaz.
       - name: Admin paneli testleri
         run: node tests/admin.test.mjs
+      - name: Araç testleri (doğrulama, bileşen güncelleyici)
+        run: python -m unittest discover -s tests -p "test_*.py"
       - name: Siteyi hazırla
         env:
           GITHUB_TOKEN: ${{ github.token }}

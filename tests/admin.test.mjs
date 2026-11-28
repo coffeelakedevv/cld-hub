@@ -374,4 +374,53 @@ await test("GitHub errors carry codes", async () => {
   await assert.rejects(client().checkAccess(), (err) => err.code === "gh_offline");
 });
 
+// ── Ortak bileşenler ─────────────────────────────────────────
+
+const SHA = "a".repeat(64);
+const componentRaw = {
+  id: "ffmpeg", name: "FFmpeg", kind: "tool", description: { en: "Video tool", tr: "Video aracı" },
+  homepage: "https://ffmpeg.org", license: { name: "LGPL-2.1-or-later", commercial: true }, update: "ffmpeg-btbn",
+  versions: [{ version: "9.1-20261128", series: "9.1", date: "2026-11-28", platforms: { windows: [{
+    tools: { ffmpeg: "ffmpeg.exe" },
+    files: [{ url: "https://github.com/a/b/releases/download/autobuild-2026-11-28/f.zip", sha256: SHA, size: 10,
+              unpack: "zip", only: ["ffmpeg.exe"] }] }] } }],
+};
+const withComponents = (requires) => JSON.stringify({
+  catalog_version: 3, languages: ["en", "tr"], apps: [{ id: "A", name: "A", category: "app", status: "upcoming",
+    release: { platforms: {} }, ...(requires ? { requires } : {}) }], components: [componentRaw],
+});
+
+await test("requires and components survive a round trip", () => {
+  const requires = [{ component: "ffmpeg", min: "9.0", optional: true, reason: { en: "Cutting", tr: "Kesme" } }];
+  const again = JSON.parse(serializeCatalog(parseCatalog(withComponents(requires))));
+  assert.deepEqual(again.apps[0].requires, requires);
+  assert.deepEqual(again.components, [componentRaw]);
+  const keys = Object.keys(again);
+  assert.ok(keys.indexOf("components") > keys.indexOf("apps"), "components after apps");
+});
+
+await test("app validation checks requirements against components", () => {
+  const catalog = parseCatalog(withComponents([{ component: "nope" }]));
+  const app = catalog.apps[0];
+  assert.equal(validateApp(app, [], "A", catalog.components).requires.code, "requires_unknown");
+  app.requires = [{ component: "ffmpeg", version: "1.0", min: "", variant: "", optional: false, reason: {} }];
+  assert.equal(validateApp(app, [], "A", catalog.components).requires.code, "requires_version");
+  app.requires[0].version = "9.1-20261128";
+  assert.equal(validateApp(app, [], "A", catalog.components).requires, undefined);
+});
+
+await test("component versions reject moving addresses and missing tools", () => {
+  const { versionProblems, validateComponent, normalizeComponent } = catalogJs;
+  const version = structuredClone(componentRaw.versions[0]);
+  assert.deepEqual(versionProblems(version), []);
+  version.platforms.windows[0].files[0].url = "https://github.com/a/b/releases/latest/download/f.zip";
+  assert.equal(versionProblems(version)[0].code, "component_mutable_url");
+  const plain = { version: "1", platforms: { windows: [{ tools: { m: "x.bin" },
+    files: [{ url: "https://e.com/v1/m.gguf", sha256: SHA, size: 1 }] }] } };
+  assert.equal(versionProblems(plain)[0].code, "component_tool_missing");
+  const component = normalizeComponent(componentRaw, "en");
+  assert.deepEqual(validateComponent(component, [], "en"), {});
+  assert.equal(validateComponent(component, [component], "en").id.code, "id_taken");
+});
+
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

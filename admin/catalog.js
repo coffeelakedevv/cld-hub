@@ -137,8 +137,28 @@ export function emptyApp() {
     featured: false, hidden: false,
     screenshots: {},          // grup ("default" ya da dil) → [{ url, caption: {dil: metin} }]
     platforms: [], downloads: {}, platformExtras: {},   // platformExtras: { p: { min_os, version } }
+    requires: [],             // [{ component, version, min, variant, optional, reason: {dil: metin} }]
     history: [],
   };
+}
+
+function parseRequires(value, defaultLang) {
+  return (Array.isArray(value) ? value : []).filter((r) => isObject(r) && typeof r.component === "string" && r.component)
+    .map((r) => ({
+      component: r.component, version: String(r.version || ""), min: String(r.min || ""),
+      variant: String(r.variant || ""), optional: Boolean(r.optional), reason: textMap(r.reason, defaultLang),
+    }));
+}
+
+function serializeRequirement(r, defaultLang) {
+  const out = { component: r.component };
+  if (r.version) out.version = r.version;
+  else if (r.min) out.min = r.min;
+  if (r.variant) out.variant = r.variant;
+  if (r.optional) out.optional = true;
+  const reason = cleanText(r.reason);
+  if (hasText(reason)) out.reason = textValue(reason, defaultLang);
+  return out;
 }
 
 /** Ham katalog kaydını (v3; eski v1/v2 de olur) düzenlenebilir taslağa çevirir. */
@@ -177,6 +197,7 @@ function fromV3(raw, defaultLang) {
     featured: Boolean(raw.featured),
     hidden: Boolean(raw.hidden),
     platforms: Object.keys(platforms),
+    requires: parseRequires(raw.requires, defaultLang),
     history: (Array.isArray(raw.history) ? raw.history : []).filter((h) => h && h.version).map((h) => ({
       version: String(h.version), date: h.date || "", notes: textMap(h.notes, defaultLang),
     })),
@@ -281,6 +302,7 @@ export function serializeApp(app, defaultLang) {
     return [p.key, entry];
   }));
   out.release = release;
+  if (app.requires?.length) out.requires = app.requires.map((r) => serializeRequirement(r, defaultLang));
   if (app.history?.length) {
     out.history = app.history.map((past) => {
       const entry = { version: past.version };
@@ -350,7 +372,7 @@ export function languageUsage(apps, lang, collections = []) {
 
 // Panelin değiştirmediği üst düzey alanlar (ör. stats_url) olduğu gibi korunur.
 const MANAGED_KEYS = new Set(["catalog_version", "last_updated", "catalog_url", "languages", "media_base", "apps",
-                              "collections"]);
+                              "collections", "components"]);
 const TOP_ORDER = ["catalog_version", "last_updated", "languages", "catalog_url", "stats_url", "media_base"];
 
 export function parseCatalog(text) {
@@ -370,6 +392,8 @@ export function parseCatalog(text) {
     apps: data.apps.filter((a) => a && a.id).map((a) => normalizeApp(a, languages[0])),
     collections: (Array.isArray(data.collections) ? data.collections : [])
       .filter((c) => c && typeof c === "object").map((c) => normalizeCollection(c, languages[0])),
+    components: (Array.isArray(data.components) ? data.components : [])
+      .filter((c) => isObject(c) && c.id).map((c) => normalizeComponent(c, languages[0])),
   };
 }
 
@@ -388,6 +412,9 @@ export function serializeCatalog(catalog) {
   data.apps = catalog.apps.map((app) => serializeApp(app, catalog.languages[0]));
   if (catalog.collections?.length) {
     data.collections = catalog.collections.map((c) => serializeCollection(c, catalog.languages[0]));
+  }
+  if (catalog.components?.length) {
+    data.components = catalog.components.map((c) => serializeComponent(c, catalog.languages[0]));
   }
   return JSON.stringify(data, null, 2) + "\n";
 }
@@ -450,7 +477,7 @@ export function diffApp(before, after, defaultLang) {
     }
   }
   for (const key of ["developer", "genres", "age_rating", "app_languages", "links", "github_repo", "icon",
-                     "featured", "hidden"]) {
+                     "featured", "hidden", "requires"]) {
     if (!same(before[key], after[key])) out.push({ field: key, kind: "changed" });
   }
   if (rb.version === ra.version && !same(before.history, after.history)) out.push({ field: "history", kind: "changed" });
@@ -478,7 +505,7 @@ function isHttpUrl(value) {
 
 /** Alan anahtarı → { code, ...params } sözlüğü döner; boşsa kayıt geçerlidir.
  *  Alan anahtarları düzenleyicideki `data-key` değerleridir (ör. dl_windows, link_website). */
-export function validateApp(app, allApps, originalId = null) {
+export function validateApp(app, allApps, originalId = null, components = null) {
   const errors = {};
   const fail = (key, code, params = {}) => { errors[key] = { code, ...params }; };
   if (!app.id) fail("id", "id_required");
@@ -520,6 +547,10 @@ export function validateApp(app, allApps, originalId = null) {
     if (group !== "default" && !LANG_PATTERN.test(group)) fail("screenshots", "lang_pattern", { lang: group });
   }
   if (published && !Object.values(app.downloads).some((d) => d.url)) fail("downloads", "downloads_required");
+  if (components) {
+    const problem = requirementErrors(app, components);
+    if (problem) fail("requires", problem.code, problem);
+  }
   return errors;
 }
 
@@ -576,6 +607,145 @@ export function validateCollection(collection, others, appIds, defaultLang) {
 export function missingCollectionApps(collection, appIds) {
   const known = new Set(appIds);
   return collection.apps.filter((id) => !known.has(id));
+}
+
+// ── Ortak bileşenler ─────────────────────────────────────────
+// Katalogda üst düzey `components` (CLD Hub ortak klasöre kurar, uygulamalar `requires` ile ister).
+// Sürümler panelde ham JSON olarak tutulur; FFmpeg/Deno/yt-dlp sürümlerini günlük iş akışı ekler.
+
+export const COMPONENT_KINDS = ["tool", "runtime", "model"];
+export const COMPONENT_SOURCES = ["", "yt-dlp", "ffmpeg-btbn", "deno"];
+export const COMPONENT_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const REL_PATH_PATTERN = /^[A-Za-z0-9_.+-]+(\/[A-Za-z0-9_.+-]+)*$/;
+// tools/validate.py MUTABLE_URLS ile aynı: içeriği zamanla değişen adresler.
+export const MUTABLE_URLS = [
+  /github\.com\/[^/]+\/[^/]+\/releases\/latest\//,
+  /github\.com\/[^/]+\/[^/]+\/releases\/download\/latest\//,
+  /huggingface\.co\/.+\/resolve\/(?![0-9a-f]{40}\/)[^/]+\//,
+  /raw\.githubusercontent\.com\/[^/]+\/[^/]+\/(main|master)\//,
+];
+
+export function emptyComponent() {
+  return { id: "", kind: "tool", name: {}, description: {}, homepage: "",
+           license: { name: "", url: "", commercial: true, accept: false, closed_source: true },
+           update: "", versions: [] };
+}
+
+export function normalizeComponent(raw, defaultLang) {
+  const license = isObject(raw.license) ? raw.license : {};
+  return {
+    id: String(raw.id || ""),
+    kind: COMPONENT_KINDS.includes(raw.kind) ? raw.kind : "tool",
+    name: textMap(raw.name, defaultLang),
+    description: textMap(raw.description, defaultLang),
+    homepage: typeof raw.homepage === "string" ? raw.homepage : "",
+    license: { name: String(license.name || ""), url: String(license.url || ""), commercial: license.commercial !== false,
+               accept: Boolean(license.accept), closed_source: license.closed_source !== false },
+    update: COMPONENT_SOURCES.includes(raw.update) ? raw.update : "",
+    versions: (Array.isArray(raw.versions) ? raw.versions : []).filter(isObject).map(clone),
+  };
+}
+
+export function serializeComponent(component, defaultLang) {
+  const name = cleanText(component.name);
+  const out = { id: component.id, name: hasText(name) ? textValue(name, defaultLang) : component.id, kind: component.kind };
+  const description = cleanText(component.description);
+  if (hasText(description)) out.description = textValue(description, defaultLang);
+  if (component.homepage?.trim()) out.homepage = component.homepage.trim();
+  const l = component.license;
+  out.license = { name: l.name.trim(), ...(l.url?.trim() ? { url: l.url.trim() } : {}), commercial: Boolean(l.commercial),
+                  ...(l.accept ? { accept: true } : {}), ...(l.closed_source === false ? { closed_source: false } : {}) };
+  if (component.update) out.update = component.update;
+  out.versions = component.versions.map(clone);
+  return out;
+}
+
+export function componentsFingerprint(components, defaultLang = FALLBACK_LANG) {
+  return JSON.stringify((components || []).map((c) => serializeComponent(c, defaultLang)));
+}
+
+/** Bir sürümün özeti: platform → [{ variant, files, size }]. */
+export function versionSummary(version) {
+  return Object.entries(isObject(version.platforms) ? version.platforms : {}).map(([platform, builds]) => ({
+    platform,
+    builds: (Array.isArray(builds) ? builds : []).map((b) => ({
+      variant: b.variant || "standard",
+      files: (b.files || []).length,
+      size: (b.files || []).reduce((sum, f) => sum + (Number(f.size) || 0), 0),
+    })),
+  }));
+}
+
+/** Bir sürüm kaydındaki sorunlar: [{ code, ...params }] (boşsa geçerli). Şemayla aynı kurallar. */
+export function versionProblems(version) {
+  const problems = [];
+  const add = (code, params = {}) => problems.push({ code, ...params });
+  if (!isObject(version)) return [{ code: "component_version_json" }];
+  if (!version.version || !VERSION_PATTERN.test(String(version.version))) add("version_pattern");
+  const platforms = isObject(version.platforms) ? version.platforms : {};
+  if (!Object.keys(platforms).length) add("component_no_platform");
+  for (const [platform, builds] of Object.entries(platforms)) {
+    if (!["windows", "linux", "macos"].includes(platform)) add("component_platform", { platform });
+    for (const build of Array.isArray(builds) ? builds : []) {
+      const files = Array.isArray(build?.files) ? build.files : [];
+      if (!files.length) add("component_no_files", { platform });
+      const placed = new Set();
+      for (const file of files) {
+        if (!isHttpUrl(file?.url || "")) add("download_url", { platform });
+        else if (MUTABLE_URLS.some((p) => p.test(file.url))) add("component_mutable_url", { url: file.url });
+        if (!SHA_PATTERN.test(String(file?.sha256 || ""))) add("sha_pattern");
+        if (!Number.isInteger(file?.size) || file.size < 0) add("component_size");
+        for (const key of ["path", "into"]) {
+          if (file?.[key] && !REL_PATH_PATTERN.test(file[key]) || String(file?.[key] || "").split("/").includes("..")) {
+            add("component_path", { path: file[key] });
+          }
+        }
+        if (!file?.unpack) placed.add(file?.path || String(file?.url || "").split("/").pop());
+      }
+      const archives = files.some((f) => f?.unpack);
+      for (const [tool, path] of Object.entries(isObject(build?.tools) ? build.tools : {})) {
+        if (!archives && !placed.has(path)) add("component_tool_missing", { tool, path });
+      }
+    }
+  }
+  return problems;
+}
+
+export function validateComponent(component, others, defaultLang) {
+  const errors = {};
+  const fail = (key, code, params = {}) => { errors[key] = { code, ...params }; };
+  if (!component.id) fail("id", "id_required");
+  else if (!COMPONENT_ID_PATTERN.test(component.id)) fail("id", "component_id_pattern");
+  else if (others.some((c) => c.id === component.id)) fail("id", "id_taken");
+  if (!cleanText(component.name)[defaultLang]) fail("name", "title_required", { lang: defaultLang });
+  if (!component.license.name.trim()) fail("license", "license_required");
+  if (component.homepage && !isHttpUrl(component.homepage)) fail("homepage", "url_invalid");
+  if (!component.versions.length) fail("versions", "component_no_versions");
+  const labels = component.versions.map((v) => v.version);
+  const duplicate = labels.find((label, i) => labels.indexOf(label) !== i);
+  if (duplicate) fail("versions", "component_version_taken", { version: duplicate });
+  const bad = component.versions.map(versionProblems).find((p) => p.length);
+  if (bad && !errors.versions) fail("versions", bad[0].code, bad[0]);
+  return errors;
+}
+
+/** Bileşeni isteyen uygulamalar. */
+export function appsRequiring(apps, componentId) {
+  return apps.filter((app) => (app.requires || []).some((r) => r.component === componentId));
+}
+
+/** Uygulamanın gereksinim sorunları (bilinmeyen bileşen, olmayan sürüm). */
+export function requirementErrors(app, components) {
+  for (const r of app.requires || []) {
+    const component = components.find((c) => c.id === r.component);
+    if (!component) return { code: "requires_unknown", component: r.component };
+    if (r.version && !component.versions.some((v) => v.version === r.version)) {
+      return { code: "requires_version", component: r.component, version: r.version };
+    }
+  }
+  const ids = (app.requires || []).map((r) => r.component);
+  const twice = ids.find((id, i) => ids.indexOf(id) !== i);
+  return twice ? { code: "requires_twice", component: twice } : null;
 }
 
 /** Uygulama silinince ya da kimliği değişince koleksiyonları günceller. */

@@ -52,6 +52,7 @@ export function isEditorOpen() {
 export function openEditor(app = null) {
   const lang = defaultLang();
   const data = structuredClone(app || emptyApp());
+  data.requires ||= [];
   if (!app) data.developer = "Lumina Software";
   state.editing = {
     originalId: app ? app.id : null, draft: data, original: fingerprint(data, lang), errors: {},
@@ -238,7 +239,52 @@ function generalTab() {
       input({ value: app.links[key] || "", type: key === "support" ? "text" : "url",
               placeholder: key === "support" ? "https://… / mailto:…" : "https://…" },
         (v) => { app.links = { ...app.links, [key]: v }; }), `link_${key}`))),
+
+    section("extension", t("section.requires")),
+    requiresEditor(app),
+    h("p", { class: "hint" }, t("hint.requires")),
   ];
+}
+
+/** Ortak bileşen gereksinimleri: bileşen · tam sürüm ya da en düşük sürüm · isteğe bağlı · neden. */
+function requiresEditor(app) {
+  const components = state.catalog.components || [];
+  const box = h("div", { class: "req-list" });
+  const base = defaultLang();
+  const draw = () => {
+    const rows = app.requires.map((r, index) => {
+      const component = components.find((c) => c.id === r.component);
+      const versions = component ? component.versions.map((v) => v.version) : [];
+      const mode = r.version ? "exact" : "min";
+      const value = mode === "exact"
+        ? select(versions.map((v) => [v, v]), r.version, (v) => { r.version = v; })
+        : input({ value: r.min, placeholder: t("requires.min_placeholder"), class: "mono" }, (v) => { r.min = v.trim(); });
+      return h("div", { class: "req-row" },
+        select(components.map((c) => [c.id, resolveText(c.name, getLang(), base).text || c.id]), r.component,
+          (v) => { r.component = v; r.version = ""; draw(); }),
+        select([["min", t("requires.min")], ["exact", t("requires.exact")]], mode, (v) => {
+          if (v === "exact") { r.version = versions[0] || ""; r.min = ""; } else { r.version = ""; }
+          draw();
+        }),
+        value,
+        toggleChip(t("requires.optional"), r.optional, (on) => { r.optional = on; }),
+        input({ value: r.reason[base] || "", placeholder: t("requires.reason") },
+          (v) => { if (v.trim()) r.reason[base] = v; else delete r.reason[base]; }),
+        h("button", { type: "button", class: "btn btn-icon sm danger-text", title: t("common.remove"),
+          onclick: () => { app.requires.splice(index, 1); draw(); } }, icon("close")));
+    });
+    const free = components.filter((c) => !app.requires.some((r) => r.component === c.id));
+    box.replaceChildren(
+      ...(rows.length ? rows : [h("div", { class: "hint empty-line" }, t("requires.none"))]),
+      components.length
+        ? h("button", { type: "button", class: "btn btn-ghost sm", disabled: !free.length,
+            onclick: () => { app.requires.push({ component: free[0].id, version: "", min: "", variant: "", optional: false, reason: {} }); draw(); } },
+            icon("add"), t("requires.add"))
+        : h("div", { class: "hint" }, t("requires.no_components")),
+      ...[errorLine("requires")].filter(Boolean));
+  };
+  draw();
+  return box;
 }
 
 function errorLine(key) {
@@ -866,7 +912,7 @@ function save() {
   const { originalId } = ed();
   app.name = app.name.trim();
   const others = state.catalog.apps.filter((a) => a.id !== originalId);
-  const errors = validateApp(app, others, originalId);
+  const errors = validateApp(app, others, originalId, state.catalog.components || []);
   ed().errors = errors;
   const keys = Object.keys(errors);
   if (keys.length) {

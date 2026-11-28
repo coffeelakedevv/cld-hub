@@ -761,3 +761,15 @@ dialog.closing::backdrop { animation: out-fade .25s var(--ease-in) forwards; }
     transition-duration: .01ms !important; scroll-behavior: auto !important;
   }
 }
+
+/* ── Ortak bileşenler ───────────────────────────────────────── */
+.req-list { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.req-row { display: grid; grid-template-columns: minmax(120px, 1.1fr) auto minmax(130px, 1fr) auto minmax(140px, 1.5fr) auto;
+           gap: 8px; align-items: center; width: 100%; }
+@media (max-width: 720px) { .req-row { grid-template-columns: 1fr 1fr; } }
+.chip-mini { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 999px;
+             background: var(--elevated); border: 1px solid var(--border); font-size: 11px; margin-left: 6px; }
+.chip-mini .icon { font-size: 13px; }
+.json-card { display: flex; flex-direction: column; gap: 8px; list-style: none; padding: 8px 0; }
+.json-edit { width: 100%; font-size: 12px; line-height: 1.45; resize: vertical; }
+.comp-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

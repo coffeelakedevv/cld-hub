@@ -1,6 +1,6 @@
 {
   "catalog_version": 3,
-  "last_updated": "2026-11-26T19:03:53+00:00",
+  "last_updated": "2026-11-28T17:31:40+00:00",
   "languages": [
     "en",
     "tr"
@@ -75,6 +75,186 @@
           }
         }
       }
+    }
+  ],
+  "components": [
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp",
+      "kind": "tool",
+      "homepage": "https://github.com/yt-dlp/yt-dlp",
+      "description": {
+        "en": "Downloads video and audio from YouTube and many other sites.",
+        "tr": "YouTube ve birçok siteden video ve ses indirir."
+      },
+      "license": {
+        "name": "Unlicense (the executable bundles GPL-3.0 libraries)",
+        "url": "https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE",
+        "commercial": true
+      },
+      "update": "yt-dlp",
+      "versions": [
+        {
+          "version": "2026.11.23",
+          "series": "2026.11.23",
+          "date": "2026-11-23",
+          "channel": "stable",
+          "platforms": {
+            "windows": [
+              {
+                "tools": {
+                  "yt-dlp": "yt-dlp.exe"
+                },
+                "files": [
+                  {
+                    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp_win.zip",
+                    "sha256": "824860984b96ca01de09f98f7bfd74ed7bbdce72a3340b51af8b9dc5ee037a5f",
+                    "size": 23918721,
+                    "unpack": "zip"
+                  }
+                ]
+              }
+            ],
+            "linux": [
+              {
+                "tools": {
+                  "yt-dlp": "yt-dlp"
+                },
+                "files": [
+                  {
+                    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp_linux",
+                    "sha256": "249ddb058234276bc449b9cd9492aad9f133bda5923c61a9e39983ae114ef17d",
+                    "size": 41184064,
+                    "path": "yt-dlp"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "kind": "tool",
+      "homepage": "https://ffmpeg.org",
+      "description": {
+        "en": "Converts, cuts and joins audio and video (LGPL build by BtbN).",
+        "tr": "Ses ve videoyu dönüştürür, keser ve birleştirir (BtbN'nin LGPL derlemesi)."
+      },
+      "license": {
+        "name": "LGPL-2.1-or-later",
+        "url": "https://ffmpeg.org/legal.html",
+        "commercial": true
+      },
+      "update": "ffmpeg-btbn",
+      "versions": [
+        {
+          "version": "9.1-20261128",
+          "series": "9.1",
+          "date": "2026-11-28",
+          "platforms": {
+            "windows": [
+              {
+                "tools": {
+                  "ffmpeg": "ffmpeg.exe",
+                  "ffprobe": "ffprobe.exe"
+                },
+                "files": [
+                  {
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-win64-lgpl-9.1.zip",
+                    "sha256": "6c8da3e2eb3cd3f9260c54789a555292b69594e08c8198d0c73d8cbac1e75ee2",
+                    "size": 178485301,
+                    "unpack": "zip",
+                    "only": [
+                      "ffmpeg.exe",
+                      "ffprobe.exe",
+                      "LICENSE.txt"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "linux": [
+              {
+                "tools": {
+                  "ffmpeg": "ffmpeg",
+                  "ffprobe": "ffprobe"
+                },
+                "files": [
+                  {
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-linux64-lgpl-9.1.tar.xz",
+                    "sha256": "7f91679d65b5443cf9f2944bebb19a2a386aee8244ee9f5a72d13c8e74508e80",
+                    "size": 58707904,
+                    "unpack": "tar.xz",
+                    "only": [
+                      "ffmpeg",
+                      "ffprobe",
+                      "LICENSE.txt"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "deno",
+      "name": "Deno",
+      "kind": "runtime",
+      "homepage": "https://deno.com",
+      "description": {
+        "en": "JavaScript runtime that yt-dlp uses for YouTube.",
+        "tr": "yt-dlp'nin YouTube için kullandığı JavaScript çalıştırıcısı."
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/denoland/deno/blob/main/LICENSE.md",
+        "commercial": true
+      },
+      "update": "deno",
+      "versions": [
+        {
+          "version": "2.9.8",
+          "series": "2.9.8",
+          "date": "2026-10-21",
+          "platforms": {
+            "windows": [
+              {
+                "tools": {
+                  "deno": "deno.exe"
+                },
+                "files": [
+                  {
+                    "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip",
+                    "sha256": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf",
+                    "size": 42917472,
+                    "unpack": "zip"
+                  }
+                ]
+              }
+            ],
+            "linux": [
+              {
+                "tools": {
+                  "deno": "deno"
+                },
+                "files": [
+                  {
+                    "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip",
+                    "sha256": "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609",
+                    "size": 41963064,
+                    "unpack": "zip"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }
