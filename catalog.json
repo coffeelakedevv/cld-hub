@@ -1,6 +1,6 @@
 {
   "catalog_version": 3,
-  "last_updated": "2026-12-05T14:40:14+00:00",
+  "last_updated": "2026-12-06T14:40:17+00:00",
   "languages": [
     "en",
     "tr"
@@ -95,9 +95,9 @@
       "update": "yt-dlp",
       "versions": [
         {
-          "version": "2026.11.23",
-          "series": "2026.11.23",
-          "date": "2026-11-23",
+          "version": "2026.12.06",
+          "series": "2026.12.06",
+          "date": "2026-12-06",
           "channel": "stable",
           "platforms": {
             "windows": [
@@ -107,9 +107,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp_win.zip",
-                    "sha256": "824860984b96ca01de09f98f7bfd74ed7bbdce72a3340b51af8b9dc5ee037a5f",
-                    "size": 23918721,
+                    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp_win.zip",
+                    "sha256": "f5b1b60670e58b85079603c2c86e4a55ca71f50247061322ed7eec193dd65ea5",
+                    "size": 23923084,
                     "unpack": "zip"
                   }
                 ]
@@ -122,9 +122,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp_linux",
-                    "sha256": "249ddb058234276bc449b9cd9492aad9f133bda5923c61a9e39983ae114ef17d",
-                    "size": 41184064,
+                    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp_linux",
+                    "sha256": "babeaad74de6d6457ea026b3934fff8de57e0d65a353d93895957af07c427046",
+                    "size": 41146552,
                     "path": "yt-dlp"
                   }
                 ]
@@ -151,9 +151,9 @@
       "update": "ffmpeg-btbn",
       "versions": [
         {
-          "version": "9.1-20261205",
+          "version": "9.1-20261206",
           "series": "9.1",
-          "date": "2026-12-05",
+          "date": "2026-12-06",
           "platforms": {
             "windows": [
               {
@@ -163,9 +163,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-05-12-43/ffmpeg-n9.1-10-g918444b930-win64-lgpl-9.1.zip",
-                    "sha256": "ddf6b6a601601e050aaf24e203a78c02475bead6a3681318c53ed7b8349540e9",
-                    "size": 178512753,
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-06-12-40/ffmpeg-n9.1-12-g79619c55e3-win64-lgpl-9.1.zip",
+                    "sha256": "e63f2f13411715e135e0d2c54c244d836f3bec2541f578c89fa6c6312c89e03e",
+                    "size": 178512575,
                     "unpack": "zip",
                     "only": [
                       "ffmpeg.exe",
@@ -184,9 +184,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-05-12-43/ffmpeg-n9.1-10-g918444b930-linux64-lgpl-9.1.tar.xz",
-                    "sha256": "d01bdeeaf396136770ac57b46bb7dfcc4ee08a2ff86a5805f55149ed1bc7b68f",
-                    "size": 58607936,
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-06-12-40/ffmpeg-n9.1-12-g79619c55e3-linux64-lgpl-9.1.tar.xz",
+                    "sha256": "57b74c842d5e17af5516a8ec93e77f4fbb769a96fce2231e018a97908c1e26a6",
+                    "size": 58733292,
                     "unpack": "tar.xz",
                     "only": [
                       "ffmpeg",
