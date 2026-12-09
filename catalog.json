@@ -1,6 +1,6 @@
 {
   "catalog_version": 3,
-  "last_updated": "2026-12-08T17:07:08+00:00",
+  "last_updated": "2026-12-09T19:22:26+00:00",
   "languages": [
     "en",
     "tr"
@@ -151,9 +151,9 @@
       "update": "ffmpeg-btbn",
       "versions": [
         {
-          "version": "9.1-20261208",
+          "version": "9.1-20261209",
           "series": "9.1",
-          "date": "2026-12-08",
+          "date": "2026-12-09",
           "platforms": {
             "windows": [
               {
@@ -163,9 +163,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n9.1-15-gf808c539ae-win64-lgpl-9.1.zip",
-                    "sha256": "02be4fd1508f022ca1401009bb1dd23805bdae33f64341e639ca5fb4035d0a67",
-                    "size": 178509357,
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-09-12-43/ffmpeg-n9.1-16-gc287508b84-win64-lgpl-9.1.zip",
+                    "sha256": "f3b13075fe36650a7c82bce4ca5a2c7f96cb1932dc84f149a89ffe16bbd5f7b9",
+                    "size": 178509513,
                     "unpack": "zip",
                     "only": [
                       "ffmpeg.exe",
@@ -184,9 +184,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n9.1-15-gf808c539ae-linux64-lgpl-9.1.tar.xz",
-                    "sha256": "23eba4a619af86fc24905caa696a6ce25c5fe515f22798166d385d554c359ca2",
-                    "size": 58731528,
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-09-12-43/ffmpeg-n9.1-16-gc287508b84-linux64-lgpl-9.1.tar.xz",
+                    "sha256": "5ef2d6d6895e84f8008e271cf1bc2f267a344ef39cc524850e620207dd10936f",
+                    "size": 58747728,
                     "unpack": "tar.xz",
                     "only": [
                       "ffmpeg",
@@ -218,9 +218,9 @@
       "update": "deno",
       "versions": [
         {
-          "version": "2.9.8",
-          "series": "2.9.8",
-          "date": "2026-10-21",
+          "version": "2.9.9",
+          "series": "2.9.9",
+          "date": "2026-12-09",
           "platforms": {
             "windows": [
               {
@@ -229,9 +229,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip",
-                    "sha256": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf",
-                    "size": 42917472,
+                    "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip",
+                    "sha256": "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade",
+                    "size": 44360302,
                     "unpack": "zip"
                   }
                 ]
@@ -244,9 +244,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip",
-                    "sha256": "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609",
-                    "size": 41963064,
+                    "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip",
+                    "sha256": "96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909",
+                    "size": 43134427,
                     "unpack": "zip"
                   }
                 ]
