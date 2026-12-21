@@ -1,6 +1,6 @@
 {
   "catalog_version": 3,
-  "last_updated": "2026-12-20T11:05:54+00:00",
+  "last_updated": "2026-12-21T13:28:38+00:00",
   "languages": [
     "en",
     "tr"
@@ -151,9 +151,9 @@
       "update": "ffmpeg-btbn",
       "versions": [
         {
-          "version": "9.1-20261219",
+          "version": "9.1-20261221",
           "series": "9.1",
-          "date": "2026-12-19",
+          "date": "2026-12-21",
           "platforms": {
             "windows": [
               {
@@ -163,9 +163,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-19-13-21/ffmpeg-n9.1-55-g7b14643730-win64-lgpl-9.1.zip",
-                    "sha256": "e123b7ecb2d6f438d4baed288a32531f4f12f8df6105a198876e808e036bb525",
-                    "size": 177985114,
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-21-12-44/ffmpeg-n9.1-55-g7b14643730-win64-lgpl-9.1.zip",
+                    "sha256": "32eb06c23dc658f515161f590e3e13a03e0522b861ba65e060c96e23b7759306",
+                    "size": 177984980,
                     "unpack": "zip",
                     "only": [
                       "ffmpeg.exe",
@@ -184,9 +184,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-19-13-21/ffmpeg-n9.1-55-g7b14643730-linux64-lgpl-9.1.tar.xz",
-                    "sha256": "6e98b1a4776795b3dddd21f01ae897b1c5db56ce301305c5120a8892eb9ebcb4",
-                    "size": 58725284,
+                    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-21-12-44/ffmpeg-n9.1-55-g7b14643730-linux64-lgpl-9.1.tar.xz",
+                    "sha256": "caf70d7316a58f1e471ab2b826f00a7fdec1fdc6eacf3f65b4e8072cd40bef99",
+                    "size": 58688368,
                     "unpack": "tar.xz",
                     "only": [
                       "ffmpeg",
