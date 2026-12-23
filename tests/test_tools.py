@@ -3,9 +3,13 @@
     python -m unittest discover -s tests -p "test_*.py"
 """
 import copy
+import io
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
@@ -135,6 +139,25 @@ class UpdateTests(unittest.TestCase):
     def test_components_without_update_are_untouched(self):
         data = catalog([component(versions=[version("1.0")])])
         self.assertEqual(uc.run(data, FakeUpstream(version("2.0"))), [])
+
+    def test_only_missing_files_count_as_gone(self):
+        session = requests.Session()
+        session.headers["Authorization"] = "Bearer test"
+        sent = []
+
+        def answer(status):
+            def send(request, **_):
+                sent.append(request)
+                response = requests.Response()
+                response.status_code, response.request, response.url = status, request, request.url
+                response.raw = io.BytesIO()
+                return response
+            return send
+
+        for status, expected in ((200, True), (401, True), (429, True), (503, True), (404, False), (410, False)):
+            with mock.patch.object(session.get_adapter("https://"), "send", answer(status)):
+                self.assertEqual(uc.Upstream(session).reachable("https://e.com/x.zip"), expected, status)
+        self.assertTrue(all("Authorization" not in r.headers for r in sent))   # anahtar dosya adresine gitmez
 
     def test_sha_from_sums(self):
         sums = f"{SHA}  yt-dlp_win.zip\n{'b' * 64} *yt-dlp_linux\n"

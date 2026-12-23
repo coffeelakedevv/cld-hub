@@ -158,11 +158,15 @@ class Upstream:
         return {"yt-dlp": self.ytdlp, "ffmpeg-btbn": self.ffmpeg, "deno": self.deno}[source]()
 
     def reachable(self, url: str) -> bool:
+        """Dosya yerinde mi? Yalnızca "yok" yanıtı (404/410) silinmiş sayılır; başka hatada emin değiliz.
+
+        API anahtarı gönderilmez: GitHub'ın dosya sunucusu anahtarlı isteği 401 ile reddeder ve her
+        dosya silinmiş görünürdü (katalog her gün boşuna değişiyordu)."""
         try:
-            resp = self.http.head(url, allow_redirects=True, timeout=30)
+            resp = self.http.head(url, allow_redirects=True, timeout=30, headers={"Authorization": None})
         except requests.RequestException:
-            return True       # ağ hatası: emin değiliz, silme
-        return resp.status_code < 400
+            return True
+        return resp.status_code not in (404, 410)
 
 
 def _series(version: dict) -> str:
