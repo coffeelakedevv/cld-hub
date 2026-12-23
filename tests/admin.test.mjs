@@ -379,7 +379,7 @@ await test("GitHub errors carry codes", async () => {
 const SHA = "a".repeat(64);
 const componentRaw = {
   id: "ffmpeg", name: "FFmpeg", kind: "tool", description: { en: "Video tool", tr: "Video aracı" },
-  homepage: "https://ffmpeg.org", license: { name: "LGPL-2.1-or-later", commercial: true }, update: "ffmpeg-btbn",
+  homepage: "https://ffmpeg.org", license: { name: "LGPL-3.0-or-later", commercial: true }, update: "ffmpeg-btbn",
   versions: [{ version: "9.1-20261128", series: "9.1", date: "2026-11-28", platforms: { windows: [{
     tools: { ffmpeg: "ffmpeg.exe" },
     files: [{ url: "https://github.com/a/b/releases/download/autobuild-2026-11-28/f.zip", sha256: SHA, size: 10,

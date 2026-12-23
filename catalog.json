@@ -144,7 +144,7 @@
         "tr": "Ses ve videoyu dönüştürür, keser ve birleştirir (BtbN'nin LGPL derlemesi)."
       },
       "license": {
-        "name": "LGPL-2.1-or-later",
+        "name": "LGPL-3.0-or-later",
         "url": "https://ffmpeg.org/legal.html",
         "commercial": true
       },

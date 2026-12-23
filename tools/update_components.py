@@ -40,7 +40,8 @@ META = {
         "id": "ffmpeg", "name": "FFmpeg", "kind": "tool", "homepage": "https://ffmpeg.org",
         "description": {"en": "Converts, cuts and joins audio and video (LGPL build by BtbN).",
                         "tr": "Ses ve videoyu dönüştürür, keser ve birleştirir (BtbN'nin LGPL derlemesi)."},
-        "license": {"name": "LGPL-2.1-or-later", "url": "https://ffmpeg.org/legal.html", "commercial": True},
+        # BtbN'nin LGPL çeşidi --enable-version3 ile derlenir: LGPL 2.1 değil 3 (paketteki LICENSE.txt de öyle).
+        "license": {"name": "LGPL-3.0-or-later", "url": "https://ffmpeg.org/legal.html", "commercial": True},
     },
     "deno": {
         "name": "Deno", "kind": "runtime", "homepage": "https://deno.com",
