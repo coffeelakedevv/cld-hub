@@ -1,6 +1,6 @@
 {
   "catalog_version": 3,
-  "last_updated": "2026-12-22T12:56:18+00:00",
+  "last_updated": "2026-12-23T12:38:39+00:00",
   "languages": [
     "en",
     "tr"
@@ -218,9 +218,9 @@
       "update": "deno",
       "versions": [
         {
-          "version": "2.9.9",
-          "series": "2.9.9",
-          "date": "2026-12-09",
+          "version": "2.9.10",
+          "series": "2.9.10",
+          "date": "2026-12-22",
           "platforms": {
             "windows": [
               {
@@ -229,9 +229,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip",
-                    "sha256": "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade",
-                    "size": 44360302,
+                    "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip",
+                    "sha256": "a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d",
+                    "size": 44231544,
                     "unpack": "zip"
                   }
                 ]
@@ -244,9 +244,9 @@
                 },
                 "files": [
                   {
-                    "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip",
-                    "sha256": "96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909",
-                    "size": 43134427,
+                    "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-unknown-linux-gnu.zip",
+                    "sha256": "8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63",
+                    "size": 43006120,
                     "unpack": "zip"
                   }
                 ]
